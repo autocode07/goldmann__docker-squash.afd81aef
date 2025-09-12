@@ -238,15 +238,21 @@ class Image(object):
         """
         Prepare a list of files in all layers
         """
-        files = {}
-
+        import os
+    
+        files = []
+    
         for layer in layers:
-            self.log.debug("Generating list of files in layer '%s'..." % layer)
-            tar_file = os.path.join(directory, layer, "layer.tar")
-            with tarfile.open(tar_file, 'r', format=tarfile.PAX_FORMAT) as tar:
-                files[layer] = tar.getnames()
-            self.log.debug("Done, found %s files" % len(files[layer]))
-
+            layer_dir = os.path.join(layer, directory)
+        
+            if os.path.exists(layer_dir) and os.path.isdir(layer_dir):
+                for root, dirs, filenames in os.walk(layer_dir):
+                    for filename in filenames:
+                        file_path = os.path.join(root, filename)
+                        # Get relative path from the layer directory
+                        rel_path = os.path.relpath(file_path, layer_dir)
+                        files.append(rel_path)
+    
         return files
 
     def _prepare_tmp_directory(self, tmp_dir):
