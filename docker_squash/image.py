@@ -1,4 +1,3 @@
-
 import datetime
 import hashlib
 import json
@@ -529,6 +528,13 @@ class Image(object):
         # Reverse the layers to squash - we begin with the newest one
         # to make the tar lighter
         layers_to_squash.reverse()
+
+        if layers_to_move:
+            # Find all files in layers that we don't squash
+            files_in_layers_to_move = self._files_in_layers(
+                layers_to_move, self.old_image_dir)
+        else:
+            files_in_layers_to_move = None
 
         with tarfile.open(self.squashed_tar, 'w', format=tarfile.PAX_FORMAT) as squashed_tar:
             to_skip = []
