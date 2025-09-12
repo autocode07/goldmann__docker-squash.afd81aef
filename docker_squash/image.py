@@ -1,4 +1,3 @@
-
 import datetime
 import hashlib
 import json
@@ -170,8 +169,7 @@ class Image(object):
         try:
             number_of_layers = int(self.from_layer)
 
-            self.log.debug(
-                "We detected number of layers as the argument to squash")
+            self.log.debug("We detected number of layers as the argument to squash")
         except ValueError:
             self.log.debug("We detected layer as the argument to squash")
 

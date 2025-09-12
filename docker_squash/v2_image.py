@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 import os
@@ -13,6 +12,9 @@ class V2Image(Image):
 
     def _before_squashing(self):
         super(V2Image, self)._before_squashing()
+
+        # New OCI Archive format type
+        self.oci_format = True
 
         # Read old image manifest file
         self.old_image_manifest = self._read_json_file(
