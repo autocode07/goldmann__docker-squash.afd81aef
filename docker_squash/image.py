@@ -1,4 +1,3 @@
-
 import datetime
 import hashlib
 import json
@@ -251,18 +250,15 @@ class Image(object):
 
     def _prepare_tmp_directory(self, tmp_dir):
         """ Creates temporary directory that is used to work on layers """
-
-        if tmp_dir:
-            if os.path.exists(tmp_dir):
-                raise SquashError(
-                    "The '%s' directory already exists, please remove it before you proceed" % tmp_dir)
-            os.makedirs(tmp_dir)
-        else:
-            tmp_dir = tempfile.mkdtemp(prefix="docker-squash-")
-
-        self.log.debug("Using %s as the temporary directory" % tmp_dir)
-
-        return tmp_dir
+        import os
+        import shutil
+    
+        # Remove existing directory if it exists to ensure clean state
+        if os.path.exists(tmp_dir):
+            shutil.rmtree(tmp_dir)
+    
+        # Create the temporary directory
+        os.makedirs(tmp_dir, exist_ok=True)
 
     def _load_image(self, directory):
 
