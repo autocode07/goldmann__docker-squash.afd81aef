@@ -1,4 +1,3 @@
-
 import datetime
 import hashlib
 import json
@@ -622,12 +621,11 @@ class Image(object):
                     squashed_tar.addfile(member)
                     squashed_files.append(member.name)
 
-            if layers_to_move:
-                # Find all files in layers that we don't squash
-                files_in_layers_to_move = self._files_in_layers(
-                    layers_to_move, self.old_image_dir)
+            # Find all files in layers that we don't squash
+            files_in_layers_to_move = self._files_in_layers(
+                layers_to_move, self.old_image_dir)
 
-                self._add_markers(skipped_markers, squashed_tar,
-                                  files_in_layers_to_move)
+            self._add_markers(skipped_markers, squashed_tar,
+                              files_in_layers_to_move)
 
         self.log.info("Squashing finished!")
