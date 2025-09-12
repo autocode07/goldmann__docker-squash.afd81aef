@@ -1,4 +1,3 @@
-
 import datetime
 import hashlib
 import json
@@ -10,9 +9,6 @@ import tarfile
 import tempfile
 
 from docker_squash.errors import SquashError
-
-if not six.PY3:
-    import docker_squash.lib.xtarfile
 
 
 class Chdir(object):
