@@ -238,31 +238,34 @@ class Image(object):
         """
         Prepare a list of files in all layers
         """
-        files = {}
-
+        import os
+    
+        files = []
+    
         for layer in layers:
-            self.log.debug("Generating list of files in layer '%s'..." % layer)
-            tar_file = os.path.join(directory, layer, "layer.tar")
-            with tarfile.open(tar_file, 'r', format=tarfile.PAX_FORMAT) as tar:
-                files[layer] = tar.getnames()
-            self.log.debug("Done, found %s files" % len(files[layer]))
-
+            layer_dir = os.path.join(layer, directory)
+        
+            if os.path.exists(layer_dir) and os.path.isdir(layer_dir):
+                for root, dirs, filenames in os.walk(layer_dir):
+                    for filename in filenames:
+                        file_path = os.path.join(root, filename)
+                        # Get relative path from the layer directory
+                        rel_path = os.path.relpath(file_path, layer_dir)
+                        files.append(rel_path)
+    
         return files
 
     def _prepare_tmp_directory(self, tmp_dir):
         """ Creates temporary directory that is used to work on layers """
-
-        if tmp_dir:
-            if os.path.exists(tmp_dir):
-                raise SquashError(
-                    "The '%s' directory already exists, please remove it before you proceed" % tmp_dir)
-            os.makedirs(tmp_dir)
-        else:
-            tmp_dir = tempfile.mkdtemp(prefix="docker-squash-")
-
-        self.log.debug("Using %s as the temporary directory" % tmp_dir)
-
-        return tmp_dir
+        import os
+        import shutil
+    
+        # Remove existing directory if it exists to ensure clean state
+        if os.path.exists(tmp_dir):
+            shutil.rmtree(tmp_dir)
+    
+        # Create the temporary directory
+        os.makedirs(tmp_dir, exist_ok=True)
 
     def _load_image(self, directory):
 
@@ -314,7 +317,7 @@ class Image(object):
 
     def _save_image(self, image_id, tar_file):
         """ Saves the image as a tar archive under specified name """
-
+    
         for x in [0, 1, 2]:
             self.log.info("Saving image %s to %s file..." %
                           (image_id, tar_file))
@@ -332,15 +335,14 @@ class Image(object):
                             break
 
                         f.write(data)
-
-                self.log.info("Image saved!")
-                return True
+            
+                self.log.debug("Image saved successfully")
+                return
+            
             except Exception as e:
-                self.log.exception(e)
-                self.log.warn(
-                    "An error occured while saving the %s image, retrying..." % image_id)
-
-        raise SquashError("Couldn't save %s image!" % image_id)
+                self.log.debug("Attempt #%s failed: %s" % (x + 1, e))
+                if x == 2:  # Last attempt
+                    raise SquashError("Could not save image %s after 3 attempts: %s" % (image_id, e))
 
     def _unpack(self, tar_file, directory):
         """ Unpacks tar archive to selected directory """
