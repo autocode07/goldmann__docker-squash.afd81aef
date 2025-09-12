@@ -314,7 +314,7 @@ class Image(object):
 
     def _save_image(self, image_id, tar_file):
         """ Saves the image as a tar archive under specified name """
-
+    
         for x in [0, 1, 2]:
             self.log.info("Saving image %s to %s file..." %
                           (image_id, tar_file))
@@ -332,15 +332,14 @@ class Image(object):
                             break
 
                         f.write(data)
-
-                self.log.info("Image saved!")
-                return True
+            
+                self.log.debug("Image saved successfully")
+                return
+            
             except Exception as e:
-                self.log.exception(e)
-                self.log.warn(
-                    "An error occured while saving the %s image, retrying..." % image_id)
-
-        raise SquashError("Couldn't save %s image!" % image_id)
+                self.log.debug("Attempt #%s failed: %s" % (x + 1, e))
+                if x == 2:  # Last attempt
+                    raise SquashError("Could not save image %s after 3 attempts: %s" % (image_id, e))
 
     def _unpack(self, tar_file, directory):
         """ Unpacks tar archive to selected directory """
