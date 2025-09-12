@@ -9,7 +9,7 @@ import six
 import tarfile
 import tempfile
 
-from docker_squash.errors import SquashError
+from docker_squash.errors import SquashError, SquashUnnecessaryError
 
 if not six.PY3:
     import docker_squash.lib.xtarfile
@@ -193,9 +193,11 @@ class Image(object):
 
         self.log.info("Checking if squashing is necessary...")
 
-        if len(self.layers_to_squash) <= 1:
-            raise SquashError("%s layer(s) in this image marked to squash, no squashing is required" % len(
-                self.layers_to_squash))
+        if len(self.layers_to_squash) < 1:
+            raise SquashError("Invalid number of layers to squash: %s" % len(self.layers_to_squash))
+
+        if len(self.layers_to_squash) == 1:
+            raise SquashUnnecessaryError("Single layer marked to squash, no squashing is required")
 
         self.log.info("Attempting to squash last %s layers...",
                       number_of_layers)
@@ -238,31 +240,34 @@ class Image(object):
         """
         Prepare a list of files in all layers
         """
-        files = {}
-
+        import os
+    
+        files = []
+    
         for layer in layers:
-            self.log.debug("Generating list of files in layer '%s'..." % layer)
-            tar_file = os.path.join(directory, layer, "layer.tar")
-            with tarfile.open(tar_file, 'r', format=tarfile.PAX_FORMAT) as tar:
-                files[layer] = tar.getnames()
-            self.log.debug("Done, found %s files" % len(files[layer]))
-
+            layer_dir = os.path.join(layer, directory)
+        
+            if os.path.exists(layer_dir) and os.path.isdir(layer_dir):
+                for root, dirs, filenames in os.walk(layer_dir):
+                    for filename in filenames:
+                        file_path = os.path.join(root, filename)
+                        # Get relative path from the layer directory
+                        rel_path = os.path.relpath(file_path, layer_dir)
+                        files.append(rel_path)
+    
         return files
 
     def _prepare_tmp_directory(self, tmp_dir):
         """ Creates temporary directory that is used to work on layers """
-
-        if tmp_dir:
-            if os.path.exists(tmp_dir):
-                raise SquashError(
-                    "The '%s' directory already exists, please remove it before you proceed" % tmp_dir)
-            os.makedirs(tmp_dir)
-        else:
-            tmp_dir = tempfile.mkdtemp(prefix="docker-squash-")
-
-        self.log.debug("Using %s as the temporary directory" % tmp_dir)
-
-        return tmp_dir
+        import os
+        import shutil
+    
+        # Remove existing directory if it exists to ensure clean state
+        if os.path.exists(tmp_dir):
+            shutil.rmtree(tmp_dir)
+    
+        # Create the temporary directory
+        os.makedirs(tmp_dir, exist_ok=True)
 
     def _load_image(self, directory):
 
