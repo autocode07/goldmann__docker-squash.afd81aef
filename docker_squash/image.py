@@ -1,4 +1,3 @@
-
 import datetime
 import hashlib
 import json
@@ -324,14 +323,7 @@ class Image(object):
                 image = self.docker.get_image(image_id)
 
                 with open(tar_file, 'wb') as f:
-                    while True:
-                        # Read about 10 MB of the tar archive
-                        data = image.read(1024000)
-
-                        if not data:
-                            break
-
-                        f.write(data)
+                    f.write(image.data)
 
                 self.log.info("Image saved!")
                 return True
