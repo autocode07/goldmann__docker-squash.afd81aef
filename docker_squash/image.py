@@ -1,4 +1,3 @@
-
 import datetime
 import hashlib
 import json
@@ -597,13 +596,17 @@ class Image(object):
                             to_skip.append(os.path.join(member.name, "/"))
                             continue
 
-                        if member.isfile():
+                        if member.issym():
+                            # Special case: symlinks
+                            squashed_tar.addfile(member)
+                        elif member.islnk():
+                            if member.linkname in to_skip:
+                                self.log.debug("Found a hard link to a file which is marked to be skipped: %s, skipping hard link too" % member.linkname)
+                                to_skip.append(member.name)
+                        else:
                             # Finally add the file to archive
                             squashed_tar.addfile(
                                 member, layer_tar.extractfile(member))
-                        else:
-                            # Special case: other(?) files, we skip the file itself
-                            squashed_tar.addfile(member)
 
                         # We added a file to the squashed tar, so let's note it
                         squashed_files.append(member.name)
