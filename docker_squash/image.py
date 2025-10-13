@@ -314,33 +314,8 @@ class Image(object):
 
     def _save_image(self, image_id, tar_file):
         """ Saves the image as a tar archive under specified name """
-
-        for x in [0, 1, 2]:
-            self.log.info("Saving image %s to %s file..." %
-                          (image_id, tar_file))
-            self.log.debug("Try #%s..." % (x + 1))
-
-            try:
-                image = self.docker.get_image(image_id)
-
-                with open(tar_file, 'wb') as f:
-                    while True:
-                        # Read about 10 MB of the tar archive
-                        data = image.read(1024000)
-
-                        if not data:
-                            break
-
-                        f.write(data)
-
-                self.log.info("Image saved!")
-                return True
-            except Exception as e:
-                self.log.exception(e)
-                self.log.warn(
-                    "An error occured while saving the %s image, retrying..." % image_id)
-
-        raise SquashError("Couldn't save %s image!" % image_id)
+        """TODO: Implement this function"""
+        pass
 
     def _unpack(self, tar_file, directory):
         """ Unpacks tar archive to selected directory """
