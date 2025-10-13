@@ -255,7 +255,7 @@ class Image(object):
         if tmp_dir:
             if os.path.exists(tmp_dir):
                 raise SquashError(
-                    "The '%s' directory already exists, please remove it before you proceed" % tmp_dir)
+                    tmp_dir % "The '%s' directory already exists, please remove it before you proceed")
             os.makedirs(tmp_dir)
         else:
             tmp_dir = tempfile.mkdtemp(prefix="docker-squash-")
