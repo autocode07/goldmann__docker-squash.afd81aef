@@ -416,8 +416,16 @@ class Image(object):
             f.write("1.0")
 
     def _write_json_metadata(self, metadata, metadata_file):
-        with open(metadata_file, 'w') as f:
-            f.write(metadata)
+        """TODO: Implement this function"""
+        import json
+    
+        if isinstance(metadata_file, str):
+            # If metadata_file is a string path
+            with open(metadata_file, 'w') as f:
+                json.dump(metadata, f, indent=2)
+        else:
+            # If metadata_file is already a file object
+            json.dump(metadata, metadata_file, indent=2)
 
     def _read_old_metadata(self, old_json_file):
         self.log.debug("Reading JSON metadata file '%s'..." % old_json_file)

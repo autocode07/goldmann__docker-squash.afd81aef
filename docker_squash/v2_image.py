@@ -259,32 +259,8 @@ class V2Image(Image):
         return sha
 
     def _generate_last_layer_metadata(self, layer_path_id, old_layer_path=None):
-        if not old_layer_path:
-            old_layer_path = layer_path_id
-
-        config_file = os.path.join(
-            self.old_image_dir, old_layer_path, "json")
-
-        with open(config_file, 'r') as f:
-            config = json.load(f, object_pairs_hook=OrderedDict)
-
-        config['created'] = self.date
-
-        if self.squash_id:
-            # Update image id, should be one layer below squashed layer
-            config['config']['Image'] = self.squash_id
-        else:
-            config['config']['Image'] = ""
-
-        # Update 'parent' - it should be path to the last layer to move
-        if self.layer_paths_to_move:
-            config['parent'] = self.layer_paths_to_move[-1]
-        else:
-            del config['parent']
-        # Update 'id' - it should be the path to the layer
-        config['id'] = layer_path_id
-        del config['container']
-        return config
+        """TODO: Implement this function"""
+        pass
 
     def _generate_image_metadata(self):
         # First - read old image config, we'll update it instead of
