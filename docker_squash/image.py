@@ -328,9 +328,6 @@ class Image(object):
                         # Read about 10 MB of the tar archive
                         data = image.read(1024000)
 
-                        if not data:
-                            break
-
                         f.write(data)
 
                 self.log.info("Image saved!")
