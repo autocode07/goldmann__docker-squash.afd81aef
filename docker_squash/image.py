@@ -27,7 +27,11 @@ class Chdir(object):
         os.chdir(self.newPath)
 
     def __exit__(self, etype, value, traceback):
-        os.chdir(self.savedPath)
+        """TODO: Implement this function"""
+        # Perform any cleanup operations here
+        # Return None (or False) to propagate exceptions
+        # Return True to suppress exceptions
+        return None
 
 
 class Image(object):
