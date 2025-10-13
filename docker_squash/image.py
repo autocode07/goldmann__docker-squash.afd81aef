@@ -392,22 +392,8 @@ class Image(object):
         return json_data, sha
 
     def _generate_repositories_json(self, repositories_file, image_id, name, tag):
-        if not image_id:
-            raise SquashError("Provided image id cannot be null")
-
-        if name == tag == None:
-            self.log.debug("No name and tag provided for the image, skipping generating repositories file")
-            return
-
-        repos = {}
-        repos[name] = {}
-        repos[name][tag] = image_id
-
-        data = json.dumps(repos, separators=(',', ':'))
-
-        with open(repositories_file, 'w') as f:
-            f.write(data)
-            f.write("\n")
+        """TODO: Implement this function"""
+        pass
 
     def _write_version_file(self, squashed_dir):
         version_file = os.path.join(squashed_dir, "VERSION")

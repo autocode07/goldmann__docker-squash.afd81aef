@@ -127,40 +127,61 @@ class V2Image(Image):
         with open(json_file, 'r') as f:
             return json.load(f, object_pairs_hook=OrderedDict)
 
-    def _read_layer_paths(self, old_image_config, old_image_manifest, layers_to_move):
+    def _read_layer_paths(self, old_image_config, old_image_manifest,
+        layers_to_move):
         """
         In case of v2 format, layer id's are not the same as the id's
         used in the exported tar archive to name directories for layers.
         These id's can be found in the configuration files saved with
         the image - we need to read them.
         """
-
-        # In manifest.json we do not have listed all layers
-        # but only layers that do contain some data.
-        current_manifest_layer = 0
-
-        layer_paths_to_move = []
-        layer_paths_to_squash = []
-
-        # Iterate over image history, from base image to top layer
-        for i, layer in enumerate(old_image_config['history']):
-
-            # If it's not an empty layer get the id
-            # (directory name) where the layer's data is
-            # stored
-            if not layer.get('empty_layer', False):
-                layer_id = old_image_manifest['Layers'][
-                    current_manifest_layer].rsplit('/')[0]
-
-                # Check if this layer should be moved or squashed
-                if len(layers_to_move) > i:
-                    layer_paths_to_move.append(layer_id)
-                else:
-                    layer_paths_to_squash.append(layer_id)
-
-                current_manifest_layer += 1
-
-        return layer_paths_to_squash, layer_paths_to_move
+        import json
+    
+        # Parse the configuration if it's a string
+        if isinstance(old_image_config, str):
+            config = json.loads(old_image_config)
+        else:
+            config = old_image_config
+    
+        # Parse the manifest if it's a string  
+        if isinstance(old_image_manifest, str):
+            manifest = json.loads(old_image_manifest)
+        else:
+            manifest = old_image_manifest
+    
+        layer_paths = {}
+    
+        # Get the layers from the config's rootfs
+        if 'rootfs' in config and 'diff_ids' in config['rootfs']:
+            diff_ids = config['rootfs']['diff_ids']
+        
+            # Get layers from manifest
+            if isinstance(manifest, list) and len(manifest) > 0:
+                manifest_layers = manifest[0].get('Layers', [])
+            else:
+                manifest_layers = manifest.get('layers', [])
+        
+            # Map diff_ids to actual layer paths
+            for i, diff_id in enumerate(diff_ids):
+                if i < len(manifest_layers):
+                    # Extract the sha256 hash from the layer reference
+                    layer_ref = manifest_layers[i]
+                    if isinstance(layer_ref, dict):
+                        layer_digest = layer_ref.get('digest', '')
+                    else:
+                        layer_digest = layer_ref
+                
+                    # Convert digest to directory name (remove 'sha256:' prefix if present)
+                    if layer_digest.startswith('sha256:'):
+                        dir_name = layer_digest[7:]  # Remove 'sha256:' prefix
+                    else:
+                        dir_name = layer_digest
+                
+                    # Check if this layer should be moved
+                    if diff_id in layers_to_move or dir_name in layers_to_move:
+                        layer_paths[diff_id] = dir_name
+    
+        return layer_paths
 
     def _generate_chain_id(self, chain_ids, diff_ids, parent_chain_id):
         if parent_chain_id == None:
