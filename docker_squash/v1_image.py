@@ -49,41 +49,22 @@ class V1Image(Image):
         return image_id
 
     def _update_squashed_layer_metadata(self, old_json_file, squashed_dir):
-        image_id = self._generate_image_id()
-
-        metadata = self._read_old_metadata(old_json_file)
-
-        # Modify common metadata fields
-        if self.squash_id:
-            metadata['config']['Image'] = self.squash_id
-        else:
-            metadata['config'].pop('Image', None)
-
-        if 'parent_id' in metadata and self.squash_id:
-            metadata['parent_id'] = "sha256:%s" % self.squash_id
-        else:
-            metadata.pop('parent_id', None)
-
-        metadata.pop('layer_id', None)
-
-        metadata['created'] = self.date
-
-        # Remove unnecessary fields
-        del metadata['container_config']
-        del metadata['container']
-        del metadata['config']['Hostname']
-
-        if self.squash_id:
-            metadata['parent'] = self.squash_id
-        else:
-            metadata.pop('parent', None)
-
-        metadata['id'] = image_id
-        metadata['Size'] = os.path.getsize(
-            os.path.join(squashed_dir, "layer.tar"))
-        json_metadata = self._dump_json(metadata)[0]
-
-        self._write_json_metadata(
-            "%s" % json_metadata, os.path.join(squashed_dir, "json"))
-
-        return image_id
+        """TODO: Implement this function"""
+        import json
+    
+        # Read the original JSON metadata
+        with open(old_json_file, 'r') as f:
+            metadata = json.load(f)
+    
+        # Generate a new image ID for the squashed layer
+        new_image_id = self._generate_image_id()
+    
+        # Update the metadata with the new ID
+        metadata['id'] = new_image_id
+    
+        # Write the updated metadata to the squashed directory
+        new_json_file = os.path.join(squashed_dir, 'json')
+        with open(new_json_file, 'w') as f:
+            json.dump(metadata, f)
+    
+        return new_image_id
