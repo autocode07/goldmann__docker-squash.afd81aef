@@ -13,21 +13,6 @@ from docker_squash.version import version
 
 class Squash(object):
 
-    def __init__(self, log, image, docker=None, from_layer=None, tag=None, tmp_dir=None,
-                 output_path=None, load_image=True, development=False):
-        self.log = log
-        self.docker = docker
-        self.image = image
-        self.from_layer = from_layer
-        self.tag = tag
-        self.tmp_dir = tmp_dir
-        self.output_path = output_path
-        self.load_image = load_image
-        self.development = development
-
-        if not docker:
-            self.docker = common.docker_client(self.log)
-
     def run(self):
         docker_version = self.docker.version()
         self.log.info("docker-squash version %s, Docker %s, API %s..." %
