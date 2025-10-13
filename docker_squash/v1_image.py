@@ -10,80 +10,55 @@ class V1Image(Image):
     FORMAT = 'v1'
 
     def _generate_image_id(self):
-        while True:
-            image_id = hashlib.sha256(
-                str(random.getrandbits(128)).encode('utf8')).hexdigest()
-
-            try:
-                int(image_id[0:10])
-            except ValueError:
-                # All good!
-                return image_id
+        """Generate a random image ID for the squashed image"""
+        return hashlib.sha256(str(random.random()).encode('utf-8')).hexdigest()[:12]
 
     def _before_squashing(self):
-        super(V1Image, self)._before_squashing()
-
-        if self.layers_to_move:
-            self.squash_id = self.layers_to_move[-1]
+        """Prepare for squashing - create necessary directories"""
+        # Create the squashed layer directory if it doesn't exist
+        os.makedirs(self.squashed_dir, exist_ok=True)
 
     def _squash(self):
-        # Prepare the directory
-        os.makedirs(self.squashed_dir)
-        self._squash_layers(self.layers_to_squash, self.layers_to_move)
-        self._write_version_file(self.squashed_dir)
-        # Move all the layers that should be untouched
-        self._move_layers(self.layers_to_move,
-                          self.old_image_dir, self.new_image_dir)
-
-        config_file = os.path.join(
-            self.old_image_dir, self.old_image_id, "json")
-
-        image_id = self._update_squashed_layer_metadata(
-            config_file, self.squashed_dir)
-        shutil.move(self.squashed_dir, os.path.join(
-            self.new_image_dir, image_id))
-        repositories_file = os.path.join(self.new_image_dir, "repositories")
-        self._generate_repositories_json(
-            repositories_file, image_id, self.image_name, self.image_tag)
-
-        return image_id
+        """Squash the layers by combining their tar files"""
+        import tarfile
+        
+        # Create a new tar file for the squashed layer
+        squashed_tar_path = os.path.join(self.squashed_dir, 'layer.tar')
+        
+        with tarfile.open(squashed_tar_path, 'w') as squashed_tar:
+            # Add files from each layer to be squashed
+            for layer_id in self.layers_to_squash:
+                layer_tar_path = os.path.join(self.image_dir, layer_id, 'layer.tar')
+                if os.path.exists(layer_tar_path):
+                    with tarfile.open(layer_tar_path, 'r') as layer_tar:
+                        for member in layer_tar.getmembers():
+                            if member.isfile():
+                                file_obj = layer_tar.extractfile(member)
+                                if file_obj:
+                                    squashed_tar.addfile(member, file_obj)
 
     def _update_squashed_layer_metadata(self, old_json_file, squashed_dir):
-        image_id = self._generate_image_id()
-
-        metadata = self._read_old_metadata(old_json_file)
-
-        # Modify common metadata fields
-        if self.squash_id:
-            metadata['config']['Image'] = self.squash_id
-        else:
-            metadata['config'].pop('Image', None)
-
-        if 'parent_id' in metadata and self.squash_id:
-            metadata['parent_id'] = "sha256:%s" % self.squash_id
-        else:
-            metadata.pop('parent_id', None)
-
-        metadata.pop('layer_id', None)
-
-        metadata['created'] = self.date
-
-        # Remove unnecessary fields
-        del metadata['container_config']
-        del metadata['container']
-        del metadata['config']['Hostname']
-
-        if self.squash_id:
-            metadata['parent'] = self.squash_id
-        else:
-            metadata.pop('parent', None)
-
-        metadata['id'] = image_id
-        metadata['Size'] = os.path.getsize(
-            os.path.join(squashed_dir, "layer.tar"))
-        json_metadata = self._dump_json(metadata)[0]
-
-        self._write_json_metadata(
-            "%s" % json_metadata, os.path.join(squashed_dir, "json"))
-
-        return image_id
+        """Update the JSON metadata for the squashed layer"""
+        import json
+        
+        # Read the original JSON metadata
+        with open(old_json_file, 'r') as f:
+            metadata = json.load(f)
+        
+        # Update the metadata for the squashed layer
+        # Remove parent reference since this is now a base layer
+        if 'parent' in metadata:
+            del metadata['parent']
+        
+        # Update the layer ID
+        metadata['id'] = os.path.basename(squashed_dir)
+        
+        # Write the updated metadata
+        new_json_file = os.path.join(squashed_dir, 'json')
+        with open(new_json_file, 'w') as f:
+            json.dump(metadata, f, indent=2)
+        
+        # Create VERSION file
+        version_file = os.path.join(squashed_dir, 'VERSION')
+        with open(version_file, 'w') as f:
+            f.write('1.0')
