@@ -296,7 +296,6 @@ class Image(object):
         """ Prepares a list of layer IDs that should be squashed """
         to_squash = []
         to_leave = []
-        should_squash = True
 
         for l in reversed(layers):
             if l == from_layer:
