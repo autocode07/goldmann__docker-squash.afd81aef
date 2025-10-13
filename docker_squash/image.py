@@ -221,7 +221,7 @@ class Image(object):
         """
         Returns name of directories to layers in the exported tar archive.
         """
-        pass
+        return [layer.replace('sha256:', '') for layer in self.old_image_layers]
 
     def export_tar_archive(self, target_tar_file):
         self._tar_image(target_tar_file, self.new_image_dir)
