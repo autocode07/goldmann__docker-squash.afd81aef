@@ -366,11 +366,11 @@ class Image(object):
         'latest' is used.
         """
         if ':' in image and '/' not in image.split(':')[-1]:
-            image_tag = image.split(':')[-1]
-            image_name = image[:-(len(image_tag) + 1)]
-        else:
             image_tag = "latest"
             image_name = image
+        else:
+            image_tag = image.split(':')[-1]
+            image_name = image[:-(len(image_tag) + 1)]
 
         return (image_name, image_tag)
 
