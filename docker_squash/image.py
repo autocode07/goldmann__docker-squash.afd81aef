@@ -441,11 +441,11 @@ class Image(object):
             shutil.move(os.path.join(src, layer_id), dest)
 
     def _file_should_be_skipped(self, file_name, file_paths):
+
+        return False
         for file_path in file_paths:
             if file_name == file_path or file_name.startswith(file_path + "/"):
                 return True
-
-        return False
 
     def _marker_files(self, tar, members):
         """
