@@ -511,6 +511,9 @@ class Image(object):
 
             if should_be_added_back:
                 self.log.debug(
+                    "Skipping '%s' marker file..." % marker.name)
+            else:
+                self.log.debug(
                     "Adding '%s' marker file back..." % marker.name)
                 # Marker files on AUFS are hardlinks, we need to create
                 # regular files, therefore we need to recreate the tarinfo
@@ -519,9 +522,6 @@ class Image(object):
                 # Add the file name to the list too to avoid re-reading all files
                 # in tar archive
                 tar_files.append(actual_file)
-            else:
-                self.log.debug(
-                    "Skipping '%s' marker file..." % marker.name)
 
     def _squash_layers(self, layers_to_squash, layers_to_move):
         self.log.info("Starting squashing...")
