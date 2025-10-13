@@ -323,16 +323,6 @@ class Image(object):
             try:
                 image = self.docker.get_image(image_id)
 
-                with open(tar_file, 'wb') as f:
-                    while True:
-                        # Read about 10 MB of the tar archive
-                        data = image.read(1024000)
-
-                        if not data:
-                            break
-
-                        f.write(data)
-
                 self.log.info("Image saved!")
                 return True
             except Exception as e:
