@@ -65,13 +65,6 @@ class Image(object):
         self.tmp_dir = tmp_dir
         """ Main temporary directory to save all working files. This is the root directory for all other temporary files. """
 
-    def squash(self):
-        self._before_squashing()
-        ret = self._squash()
-        self._after_squashing()
-
-        return ret
-
     def _squash(self):
         pass
 
@@ -213,9 +206,6 @@ class Image(object):
         os.remove(self.old_image_tar)
 
         self.log.info("Squashing image '%s'..." % self.image)
-
-    def _after_squashing(self):
-        pass
 
     def layer_paths(self):
         """
@@ -359,38 +349,6 @@ class Image(object):
         for layer in self.docker.history(image_id):
             layers.append(layer['Id'])
 
-    def _parse_image_name(self, image):
-        """
-        Parses the provided image name and splits it in the
-        name and tag part, if possible. If no tag is provided
-        'latest' is used.
-        """
-        if ':' in image and '/' not in image.split(':')[-1]:
-            image_tag = image.split(':')[-1]
-            image_name = image[:-(len(image_tag) + 1)]
-        else:
-            image_tag = "latest"
-            image_name = image
-
-        return (image_name, image_tag)
-
-    def _dump_json(self, data, new_line=False):
-        """
-        Helper function to marshal object into JSON string.
-        Additionally a sha256sum of the created JSON string is generated.
-        """
-
-        # We do not want any spaces between keys and values in JSON
-        json_data = json.dumps(data, separators=(',', ':'))
-
-        if new_line:
-            json_data = "%s\n" % json_data
-
-        # Generate sha256sum of the JSON data, may be handy
-        sha = hashlib.sha256(json_data.encode('utf-8')).hexdigest()
-
-        return json_data, sha
-
     def _generate_repositories_json(self, repositories_file, image_id, name, tag):
         if not image_id:
             raise SquashError("Provided image id cannot be null")
@@ -522,112 +480,3 @@ class Image(object):
             else:
                 self.log.debug(
                     "Skipping '%s' marker file..." % marker.name)
-
-    def _squash_layers(self, layers_to_squash, layers_to_move):
-        self.log.info("Starting squashing...")
-
-        # Reverse the layers to squash - we begin with the newest one
-        # to make the tar lighter
-        layers_to_squash.reverse()
-
-        with tarfile.open(self.squashed_tar, 'w', format=tarfile.PAX_FORMAT) as squashed_tar:
-            to_skip = []
-            skipped_markers = {}
-            skipped_hard_links = []
-            # List of filenames in the squashed archive
-            squashed_files = []
-
-            for layer_id in layers_to_squash:
-                layer_tar_file = os.path.join(
-                    self.old_image_dir, layer_id, "layer.tar")
-
-                self.log.info("Squashing file '%s'..." % layer_tar_file)
-
-                # Open the exiting layer to squash
-                with tarfile.open(layer_tar_file, 'r', format=tarfile.PAX_FORMAT) as layer_tar:
-                    # Find all marker files for all layers
-                    # We need the list of marker files upfront, so we can
-                    # skip unnecessary files
-                    members = layer_tar.getmembers()
-                    markers = self._marker_files(layer_tar, members)
-
-                    # Iterate over the marker files found for this particular
-                    # layer and if in the squashed layers file corresponding
-                    # to the marker file is found, then skip both files
-                    for marker, marker_file in six.iteritems(markers):
-                        actual_file = marker.name.replace('.wh.', '')
-                        to_skip.append(actual_file)
-                        skipped_markers[marker] = marker_file
-
-                    # Copy all the files to the new tar
-                    for member in members:
-                        if member in skipped_markers.keys():
-                            self.log.debug(
-                                "Skipping '%s' marker file, at the end of squashing we'll see if it's necessary to add it back" % member.name)
-                            continue
-
-                        # Skip files that are marked to be skipped
-                        if self._file_should_be_skipped(member.name, to_skip):
-                            self.log.debug(
-                                "Skipping '%s' file because it's on the list to skip files" % member.name)
-                            continue
-
-                        # Check if file is already added to the archive
-                        if member.name in squashed_files:
-                            # File already exist in the squashed archive, skip it because
-                            # file want to add is older than the one already in the archive.
-                            # This is true because we do reverse squashing - from
-                            # newer to older layer
-                            self.log.debug(
-                                "Skipping '%s' file because it's older than file already added to the archive" % member.name)
-                            continue
-
-                        # Special case: hard links to files that were already removed
-                        if member.islnk():
-                            skipped_hard_links.append(member)
-                            continue
-
-                        # If we have a symlink to a location that does not exist in the
-                        # squashed tar (yet), we don't know if it's a file or a directory.
-                        # In case it's a directory - we cannot add any new files under
-                        # this directory because extration will fail at the import time.
-                        # Assume here the target is directory (if it's a file it won't
-                        # break) and skip all files that should be added under this directory.
-                        if member.issym() and member.linkname not in squashed_files:
-                            to_skip.append(os.path.join(member.name, "/"))
-                            continue
-
-                        if member.isfile():
-                            # Finally add the file to archive
-                            squashed_tar.addfile(
-                                member, layer_tar.extractfile(member))
-                        else:
-                            # Special case: other(?) files, we skip the file itself
-                            squashed_tar.addfile(member)
-
-                        # We added a file to the squashed tar, so let's note it
-                        squashed_files.append(member.name)
-
-            # This list shouldn't be that long
-            for member in skipped_hard_links:
-                # We need to check if we should skip adding back the hard link
-                # This can happen in the following situations:
-                # 1. hard link is on the list of files to skip
-                # 2. hard link target is on the list of files to skip
-                # 3. hard link is already in squashed files
-                # 4. hard link target is NOT in already squashed files
-                if member.linkname in to_skip or member.name in to_skip or member.name in squashed_files or member.linkname not in squashed_files:
-                    self.log.debug("Found a hard link %s to a file which is marked to be skipped: %s, skipping hard link too" % (member.name, member.linkname))
-                else:
-                    squashed_tar.addfile(member)
-                    squashed_files.append(member.name)
-
-            if layers_to_move:
-                # Find all files in layers that we don't squash
-                files_in_layers_to_move = self._files_in_layers(
-                    layers_to_move, self.old_image_dir)
-
-                self._add_markers(skipped_markers, squashed_tar,
-                                  files_in_layers_to_move)
-
-        self.log.info("Squashing finished!")
