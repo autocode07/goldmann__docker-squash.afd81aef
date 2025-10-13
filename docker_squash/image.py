@@ -42,28 +42,13 @@ class Image(object):
     """ Image format version """
 
     def __init__(self, log, docker, image, from_layer, tmp_dir=None, tag=None):
+        """TODO: Implement this function"""
         self.log = log
         self.docker = docker
         self.image = image
         self.from_layer = from_layer
-        self.tag = tag
-        self.image_name = None
-        self.image_tag = None
-        self.squash_id = None
-
-        # Workaround for https://play.golang.org/p/sCsWMXYxqy
-        #
-        # Golang doesn't add padding to microseconds when marshaling
-        # microseconds in date into JSON. Python does.
-        # We need to produce same output as Docker's to not generate
-        # different metadata. That's why we need to strip all zeros at the
-        # end of the date string...
-        self.date = re.sub(
-            r'0*Z$', 'Z', datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.%fZ'))
-        """ Date used in metadata, already formatted using the `%Y-%m-%dT%H:%M:%S.%fZ` format """
-
         self.tmp_dir = tmp_dir
-        """ Main temporary directory to save all working files. This is the root directory for all other temporary files. """
+        self.tag = tag
 
     def squash(self):
         self._before_squashing()
