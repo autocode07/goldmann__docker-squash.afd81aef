@@ -355,9 +355,26 @@ class Image(object):
 
     def _read_layers(self, layers, image_id):
         """ Reads the JSON metadata for specified layer / image id """
-
-        for layer in self.docker.history(image_id):
-            layers.append(layer['Id'])
+    
+        # Remove 'sha256:' prefix if present to get the actual directory name
+        layer_id = image_id.replace('sha256:', '')
+    
+        # Add current layer to the list
+        layers.append(image_id)
+    
+        # Path to the JSON metadata file for this layer
+        json_file = os.path.join(self.old_image_dir, layer_id, "json")
+    
+        # Read the JSON metadata
+        if os.path.exists(json_file):
+            with open(json_file, 'r') as f:
+                metadata = json.load(f)
+        
+            # Check if there's a parent layer
+            if 'parent' in metadata and metadata['parent']:
+                parent_id = metadata['parent']
+                # Recursively read parent layers
+                self._read_layers(layers, parent_id)
 
     def _parse_image_name(self, image):
         """
