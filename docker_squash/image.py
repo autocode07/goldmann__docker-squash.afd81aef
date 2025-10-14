@@ -99,24 +99,23 @@ class Image(object):
             os.makedirs(d)
 
     def _squash_id(self, layer):
-        if layer == "<missing>":
-            self.log.warn(
-                "You try to squash from layer that does not have it's own ID, we'll try to find it later")
+        """TODO: Implement this function"""
+        if not layer:
             return None
-
-        try:
-            squash_id = self.docker.inspect_image(layer)['Id']
-        except:
-            raise SquashError(
-                "Could not get the layer ID to squash, please check provided 'layer' argument: %s" % layer)
-
-        if squash_id not in self.old_image_layers:
-            raise SquashError(
-                "Couldn't find the provided layer (%s) in the %s image" % (layer, self.image))
-
-        self.log.debug("Layer ID to squash from: %s" % squash_id)
-
-        return squash_id
+    
+        # First try exact match
+        if layer in self.old_image_layers:
+            return layer
+    
+        # Try to match by prefix (for shortened hashes)
+        for layer_id in self.old_image_layers:
+            if layer_id.startswith(layer):
+                return layer_id
+            # Also try without 'sha256:' prefix if present
+            if layer_id.startswith('sha256:') and layer_id[7:].startswith(layer):
+                return layer_id
+    
+        return None
 
     def _validate_number_of_layers(self, number_of_layers):
         """
