@@ -66,11 +66,8 @@ class Image(object):
         """ Main temporary directory to save all working files. This is the root directory for all other temporary files. """
 
     def squash(self):
-        self._before_squashing()
-        ret = self._squash()
-        self._after_squashing()
-
-        return ret
+        """TODO: Implement this function"""
+        pass
 
     def _squash(self):
         pass
